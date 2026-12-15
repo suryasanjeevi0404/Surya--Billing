@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surya Fastfood Billing</title>
+<meta name="claude:search" content="Billing software for Surya Fastfood, a fast food shop. Cashier picks items, enters the customer's mobile number, shows a UPI QR code or takes cash, then gets a receipt that can be shared on WhatsApp. Looks like a simple point-of-sale (POS) billing counter app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EEF2EC;--card:#fff;--ink:#1E2A24;--mute:#5d6b63;--line:#d5ddd3;--red:#C8321E;--gold:#F2B01E;--on-red:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141b17;--card:#1e2823;--ink:#eef3ee;--mute:#9db0a4;--line:#34443b;--red:#E24B35}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:16px}
+header{background:var(--red);color:var(--on-red);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:22px;font-weight:800}
+header small{opacity:.9}
+main{max-width:960px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button.pri{background:var(--red);color:#fff;border-color:var(--red);font-weight:600;width:100%;padding:14px;font-size:17px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.item{text-align:left;display:flex;flex-direction:column;gap:4px;min-height:70px}
+.item b{font-weight:600}.item span{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.qty{display:flex;align-items:center;gap:8px}.qty button{padding:4px 12px}
+.total{font-size:26px;font-weight:800;display:flex;justify-content:space-between;padding-top:10px}
+input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label{display:block;margin:10px 0 4px;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#qr{display:flex;justify-content:center;padding:16px;background:#fff;border-radius:12px;margin:10px auto;width:max-content}
+.center{text-align:center}
+.err{color:var(--red);min-height:20px}
+.receipt{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:#fff;color:#111;border-radius:10px;padding:16px;white-space:pre-wrap;overflow-x:auto}
+.hide{display:none}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:left;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header><div><h1>Surya Fastfood</h1><small>Billing counter</small></div><div id="today"></div></header>
+<main>
+<div class="tabs"><button id="t1" class="on">New bill</button><button id="t2">Today's bills</button><button id="t3">Settings</button></div>
+
+<!-- NEW BILL -->
+<section id="v1">
+ <div id="s1">
+  <div class="grid" id="menu"></div>
+  <div class="card">
+   <div id="cart"></div>
+   <div class="total"><span>Total</span><span id="tot">₹0</span></div>
+   <label for="ph">Customer mobile number</label>
+   <input id="ph" inputmode="numeric" maxlength="10" placeholder="10 digit number">
+   <label for="nm">Customer name (optional)</label>
+   <input id="nm" placeholder="Name">
+   <div class="err" id="e1"></div>
+   <button class="pri" id="goPay">Go to payment</button>
+  </div>
+ </div>
+ <div id="s2" class="hide">
+  <div class="card center">
+   <div>Amount to pay</div><div class="total" style="justify-content:center" id="payAmt"></div>
+   <div class="two" style="margin-top:10px"><button id="mQR" class="on">UPI QR</button><button id="mCash">Cash</button></div>
+   <div id="qrBox"><div id="qr"></div><div class="center" style="color:var(--mute)">Customer scans with GPay, PhonePe or Paytm</div></div>
+   <div id="cashBox" class="hide"><label for="given">Cash received</label><input id="given" inputmode="numeric"><div class="total"><span>Balance to return</span><span id="bal">₹0</span></div></div>
+   <div class="err" id="e2"></div>
+   <button class="pri" id="paid">Payment received – make receipt</button>
+   <button style="width:100%;margin-top:8px" id="back">Back to items</button>
+  </div>
+ </div>
+ <div id="s3" class="hide">
+  <div class="card">
+   <div class="receipt" id="rcpt"></div>
+   <div class="two" style="margin-top:10px"><button id="wa">Send on WhatsApp</button><button id="cp">Copy receipt</button></div>
+   <button class="pri" style="margin-top:10px" id="newb">Start next bill</button>
+  </div>
+ </div>
+</section>
+
+<!-- HISTORY -->
+<section id="v2" class="hide"><div class="card">
+ <div class="total"><span>Today's sales</span><span id="dayTot">₹0</span></div>
+ <div class="scroll"><table id="hist"></table></div>
+</div></section>
+
+<!-- SETTINGS -->
+<section id="v3" class="hide"><div class="card">
+ <label for="upi">Shop UPI ID (money comes here)</label><input id="upi" placeholder="example@upi">
+ <label for="addr">Shop address / phone (shown on receipt)</label><input id="addr" placeholder="Address, phone">
+ <label for="gst">GST % (0 if none)</label><input id="gst" inputmode="decimal">
+ <h3>Menu items</h3>
+ <div id="mEdit"></div>
+ <div class="two"><input id="ni" placeholder="Item name"><input id="np" inputmode="numeric" placeholder="Price ₹"></div>
+ <button style="width:100%;margin-top:8px" id="addI">Add item</button>
+ <button class="pri" style="margin-top:12px" id="save">Save settings</button>
+ <div id="sv" style="color:var(--mute);margin-top:6px"></div>
+</div></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const DEF={upi:'',addr:'Surya Fastfood',gst:0,menu:[['Veg Burger',60],['Chicken Burger',90],['French Fries',70],['Veg Sandwich',50],['Chicken Roll',80],['Veg Fried Rice',100],['Chicken Fried Rice',130],['Noodles',90],['Chicken Popcorn',110],['Tea',15],['Cold Coffee',60],['Soft Drink',30]]};
+let S=JSON.parse(JSON.stringify(DEF)),bills=[],cart={},mode='qr',cur=null;
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+S=ld('sf_settings',S);bills=ld('sf_bills',[]);
+const dstr=d=>d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+$('today').textContent=dstr(new Date());
+const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
+
+function show(n){['v1','v2','v3'].forEach((v,i)=>{$(v).classList.toggle('hide',i+1!==n);$('t'+(i+1)).classList.toggle('on',i+1===n)});if(n===2)hist();if(n===3)setUI()}
+[1,2,3].forEach(n=>$('t'+n).onclick=()=>show(n));
+function step(n){['s1','s2','s3'].forEach((s,i)=>$(s).classList.toggle('hide',i+1!==n))}
+
+function menu(){const m=$('menu');m.innerHTML='';S.menu.forEach((it,i)=>{const b=document.createElement('button');b.className='item';b.innerHTML='<b></b><span></span>';b.firstChild.textContent=it[0];b.lastChild.textContent=inr(it[1]);b.onclick=()=>{cart[i]=(cart[i]||0)+1;draw()};m.appendChild(b)})}
+function sub(){return Object.entries(cart).reduce((a,[i,q])=>a+S.menu[i][1]*q,0)}
+function draw(){const c=$('cart');c.innerHTML='';const ks=Object.keys(cart);if(!ks.length)c.innerHTML='<div style="color:var(--mute)">Tap items above to add to the bill.</div>';
+ ks.forEach(i=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span></span><div class="qty"><button>−</button><b>'+cart[i]+'</b><button>+</button><span style="min-width:64px;text-align:right"></span></div>';
+  r.firstChild.textContent=S.menu[i][0];const bt=r.querySelectorAll('button');
+  bt[0].onclick=()=>{if(--cart[i]<=0)delete cart[i];draw()};bt[1].onclick=()=>{cart[i]++;draw()};
+  r.querySelector('.qty span').textContent=inr(S.menu[i][1]*cart[i]);c.appendChild(r)});
+ const g=S.gst>0?sub()*S.gst/100:0;$('tot').textContent=inr(sub()+g)}
+function grand(){const s=sub(),g=S.gst>0?s*S.gst/100:0;return{s,g,t:Math.round((s+g)*100)/100}}
+
+$('goPay').onclick=()=>{const ph=$('ph').value.trim();
+ if(!Object.keys(cart).length){$('e1').textContent='Add at least one item.';return}
+ if(!/^[6-9]\d{9}$/.test(ph)){$('e1').textContent='Enter a valid 10 digit mobile number.';return}
+ $('e1').textContent='';$('payAmt').textContent=inr(grand().t);step(2);setMode('qr')};
+$('back').onclick=()=>step(1);
+function setMode(m){mode=m;$('mQR').classList.toggle('on',m==='qr');$('mCash').classList.toggle('on',m==='cash');$('qrBox').classList.toggle('hide',m!=='qr');$('cashBox').classList.toggle('hide',m!=='cash');$('e2').textContent='';
+ if(m==='qr'){const q=$('qr');q.innerHTML='';
+  if(!S.upi){q.innerHTML='<div style="color:#111;max-width:220px;text-align:center">Set your UPI ID in Settings first.</div>';return}
+  const url='upi://pay?pa='+encodeURIComponent(S.upi)+'&pn='+encodeURIComponent('Surya Fastfood')+'&am='+grand().t.toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Bill '+nextNo());
+  try{new QRCode(q,{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR could not load. Check internet.'}}}
+$('mQR').onclick=()=>setMode('qr');$('mCash').onclick=()=>setMode('cash');
+$('given').oninput=()=>{const b=(+$('given').value||0)-grand().t;$('bal').textContent=b>0?inr(b):'₹0'};
+function nextNo(){const t=dstr(new Date());return bills.filter(b=>b.date===t).length+1}
+
+$('paid').onclick=()=>{const g=grand();
+ if(mode==='cash'&&(+$('given').value||0)<g.t){$('e2').textContent='Cash received is less than the total.';return}
+ const now=new Date(),items=Object.entries(cart).map(([i,q])=>({n:S.menu[i][0],p:S.menu[i][1],q}));
+ cur={no:nextNo(),date:dstr(now),time:now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),phone:$('ph').value.trim(),name:$('nm').value.trim(),items,sub:g.s,gst:g.g,gstp:S.gst,total:g.t,mode:mode==='qr'?'UPI':'Cash'};
+ bills.push(cur);sv('sf_bills',bills);$('rcpt').textContent=txt(cur);step(3)};
+function pad(a,b,w=32){return a+' '.repeat(Math.max(1,w-a.length-b.length))+b}
+function txt(b){const L=['SURYA FASTFOOD',S.addr&&S.addr!=='Surya Fastfood'?S.addr:'','--------------------------------','Bill No: '+b.no+'   '+b.date+' '+b.time,'Mobile : '+b.phone+(b.name?' ('+b.name+')':''),'--------------------------------'];
+ b.items.forEach(i=>{L.push(i.n);L.push(pad('  '+i.q+' x '+i.p,String(i.q*i.p)))});
+ L.push('--------------------------------',pad('Subtotal',b.sub.toFixed(2)));if(b.gst>0)L.push(pad('GST '+b.gstp+'%',b.gst.toFixed(2)));
+ L.push(pad('TOTAL','Rs '+b.total.toFixed(2)),'Paid by: '+b.mode,'--------------------------------','Thank you! Visit again.');return L.filter((x,i)=>x!==''||i>1).join('\n')}
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('rcpt').textContent);$('cp').textContent='Copied'}catch(e){$('cp').textContent='Select text to copy'}setTimeout(()=>$('cp').textContent='Copy receipt',1800)};
+$('wa').onclick=()=>{window.open('https://wa.me/91'+cur.phone+'?text='+encodeURIComponent(txt(cur)),'_blank')};
+$('newb').onclick=()=>{cart={};$('ph').value='';$('nm').value='';$('given').value='';$('bal').textContent='₹0';draw();step(1)};
+
+function hist(){const t=dstr(new Date()),l=bills.filter(b=>b.date===t).reverse();$('dayTot').textContent=inr(l.reduce((a,b)=>a+b.total,0));
+ const h=$('hist');h.innerHTML='<tr><th>No</th><th>Time</th><th>Mobile</th><th>Pay</th><th>Total</th></tr>';
+ l.forEach(b=>{const r=h.insertRow();[b.no,b.time,b.phone,b.mode,inr(b.total)].forEach(v=>r.insertCell().textContent=v)});
+ if(!l.length){const r=h.insertRow(),c=r.insertCell();c.colSpan=5;c.textContent='No bills yet today.'}}
+
+function setUI(){$('upi').value=S.upi;$('addr').value=S.addr;$('gst').value=S.gst;mEd()}
+function mEd(){const e=$('mEdit');e.innerHTML='';S.menu.forEach((it,i)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<span></span><span><b></b> <button>Remove</button></span>';r.firstChild.textContent=it[0];r.querySelector('b').textContent=inr(it[1]);r.querySelector('button').onclick=()=>{S.menu.splice(i,1);cart={};mEd()};e.appendChild(r)})}
+$('addI').onclick=()=>{const n=$('ni').value.trim(),p=+$('np').value;if(n&&p>0){S.menu.push([n,p]);$('ni').value='';$('np').value='';mEd()}};
+$('save').onclick=()=>{S.upi=$('upi').value.trim();S.addr=$('addr').value.trim()||'Surya Fastfood';S.gst=+$('gst').value||0;sv('sf_settings',S);cart={};menu();draw();$('sv').textContent='Saved.'};
+menu();draw();
+</script>
+</body>
+</html>
